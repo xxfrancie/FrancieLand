@@ -1,0 +1,27 @@
+# 环境变量（含API密钥，不提交）
+.env
+
+# 个人数据目录
+data/
+
+# 日志
+app.log
+*.log
+
+# Python缓存
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+
+# macOS
+.DS_Store
+
+# 虚拟环境
+venv/
+.venv/
+env/
+
+# IDE
+.vscode/
+.idea/

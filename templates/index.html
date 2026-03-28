@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Francie Land</title>
+    <meta name="description" content="基于 Minimax 2.5 CN 的多模式 AI 个人助手">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+
+<body>
+    <!-- 密码锁屏 -->
+    <div class="lock-screen" id="lockScreen">
+        <div class="lock-container">
+            <div class="lock-icon">🔒</div>
+            <h1>Francie Land</h1>
+            <p>请输入密码解锁</p>
+            <div class="lock-input-group">
+                <input type="password" id="lockPassword" placeholder="输入密码" autocomplete="off">
+                <button class="btn-primary" id="unlockBtn">解锁</button>
+            </div>
+            <div class="lock-error" id="lockError"></div>
+        </div>
+    </div>
+
+    <!-- 主应用 -->
+    <div class="app-container" id="appContainer" style="display:none">
+        <!-- 侧边栏 -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <span class="logo-icon">✨</span>
+                    <span class="logo-text">Francie Land</span>
+                </div>
+                <button class="btn-icon" id="newChatBtn" title="新建对话">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="12" y1="5" x2="12" y2="19" />
+                        <line x1="5" y1="12" x2="19" y2="12" />
+                    </svg>
+                </button>
+            </div>
+            <div class="sidebar-content">
+                <div class="history-list" id="historyList"></div>
+            </div>
+            <div class="sidebar-footer">
+                <button class="btn-text btn-danger" id="clearHistoryBtn">🗑️ 清除所有历史</button>
+            </div>
+        </aside>
+
+        <!-- 主内容区 -->
+        <main class="main-content">
+            <header class="top-bar">
+                <button class="btn-icon sidebar-toggle" id="sidebarToggle">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="3" y1="12" x2="21" y2="12" />
+                        <line x1="3" y1="6" x2="21" y2="6" />
+                        <line x1="3" y1="18" x2="21" y2="18" />
+                    </svg>
+                </button>
+                <div class="mode-switcher">
+                    <button class="mode-btn active" data-mode="study" id="studyModeBtn">
+                        <span class="mode-icon">📚</span><span class="mode-label">学习</span>
+                    </button>
+                    <button class="mode-btn" data-mode="chat" id="chatModeBtn">
+                        <span class="mode-icon">💬</span><span class="mode-label">聊天</span>
+                    </button>
+                    <button class="mode-btn" data-mode="image" id="imageModeBtn">
+                        <span class="mode-icon">🎨</span><span class="mode-label">画图</span>
+                    </button>
+                </div>
+                <div class="top-bar-actions">
+                    <button class="btn-icon" id="todoToggleBtn" title="日程待办">📅</button>
+                    <button class="btn-icon" id="settingsBtn" title="设置">⚙️</button>
+                    <button class="btn-icon btn-lock" id="lockBtn" title="锁定 (Ctrl+L)">🔒</button>
+                </div>
+            </header>
+
+            <!-- 学习模式面板 -->
+            <div class="settings-panel" id="studySettingsPanel">
+                <div class="knowledge-bar">
+                    <span class="knowledge-info" id="knowledgeInfo">📚 知识库加载中...</span>
+                    <button class="btn-small" id="uploadKnowledgeBtn">📎 上传资料</button>
+                    <input type="file" id="knowledgeFileInput" accept=".pdf,.doc,.docx,.txt,.md" style="display:none">
+                </div>
+            </div>
+
+            <!-- 聊天模式面板 -->
+            <div class="settings-panel" id="chatSettingsPanel" style="display:none">
+                <div class="personality-selector">
+                    <label>🎭 AI 性格</label>
+                    <select id="personalitySelect"></select>
+                    <button class="btn-small" id="editPersonalityBtn">编辑</button>
+                    <button class="btn-small btn-danger" id="deletePersonalityBtn">删除</button>
+                    <button class="btn-small btn-accent" id="syncNotesBtn">🔄 同步备忘录</button>
+                </div>
+                <div class="sync-status" id="syncStatus"></div>
+            </div>
+
+            <!-- 画图模式面板 -->
+            <div class="settings-panel" id="imageSettingsPanel" style="display:none">
+                <div class="image-options">
+                    <label>📐 比例</label>
+                    <select id="aspectRatioSelect">
+                        <option value="1:1">1:1 正方形</option>
+                        <option value="16:9">16:9 横屏</option>
+                        <option value="9:16">9:16 竖屏</option>
+                        <option value="4:3">4:3</option>
+                        <option value="3:4">3:4</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- 消息区域 -->
+            <div class="messages-container" id="messagesContainer">
+                <div class="messages-wrapper" id="messagesWrapper">
+                    <div class="welcome-screen" id="welcomeScreen">
+                        <div class="welcome-icon">✨</div>
+                        <h1>Francie Land</h1>
+                        <p>选择一个模式开始</p>
+                        <div class="welcome-cards">
+                            <div class="welcome-card" onclick="document.getElementById('studyModeBtn').click()">
+                                <span class="card-icon">📚</span>
+                                <h3>学习模式</h3>
+                                <p>课程资料问答</p>
+                            </div>
+                            <div class="welcome-card" onclick="document.getElementById('chatModeBtn').click()">
+                                <span class="card-icon">💬</span>
+                                <h3>聊天模式</h3>
+                                <p>自定义性格聊天</p>
+                            </div>
+                            <div class="welcome-card" onclick="document.getElementById('imageModeBtn').click()">
+                                <span class="card-icon">🎨</span>
+                                <h3>画图模式</h3>
+                                <p>AI 生成图片</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 输入区域 -->
+            <div class="input-area">
+                <div class="attachment-preview" id="attachmentPreview" style="display:none">
+                    <img id="previewImage" src="" alt="预览图">
+                    <button class="btn-icon remove-attachment" id="removeAttachmentBtn">✕</button>
+                </div>
+                <div class="input-wrapper">
+                    <button class="btn-icon" id="attachBtn" title="上传图片">
+                        📎
+                    </button>
+                    <input type="file" id="chatAttachment" accept="image/png, image/jpeg, image/webp"
+                        style="display:none">
+                    <textarea id="messageInput" placeholder="输入你的消息..." rows="1" autofocus></textarea>
+                    <button class="send-btn" id="sendBtn" title="发送 (Enter)">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2">
+                            <line x1="22" y1="2" x2="11" y2="13" />
+                            <polygon points="22,2 15,22 11,13 2,9" />
+                        </svg>
+                    </button>
+                </div>
+                <div class="input-hint">Enter 发送 · Shift+Enter 换行 · Ctrl+L 锁定</div>
+            </div>
+        </main>
+
+        <!-- 右侧 Todo 面板 -->
+        <aside class="todo-panel" id="todoPanel">
+            <div class="todo-header">
+                <h2>📅 我的日程待办</h2>
+                <button class="btn-icon" id="closeTodoBtn">✕</button>
+            </div>
+            <div class="todo-input">
+                <input type="text" id="newTodoInput" placeholder="添加新日程 (Enter)">
+                <button class="btn-primary btn-small" id="addTodoBtn">添加</button>
+            </div>
+            <div class="todo-list" id="todoList">
+                <!-- Todo items 将在此处动态生成 -->
+            </div>
+        </aside>
+    </div>
+
+    <!-- 性格编辑弹窗 -->
+    <div class="modal-overlay" id="personalityModal" style="display:none">
+        <div class="modal">
+            <div class="modal-header">
+                <h2>🎭 AI 性格设定</h2><button class="btn-icon modal-close"
+                    onclick="closeModal('personalityModal')">✕</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group"><label>性格名称</label><input type="text" id="personalityName"
+                        placeholder="例如：温柔猫娘"></div>
+                <div class="form-group"><label>系统提示词</label><textarea id="personalityPrompt" rows="6"
+                        placeholder="描述 AI 的性格、说话风格..."></textarea></div>
+                <div class="form-group"><label>性格 ID</label><input type="text" id="personalityId"
+                        placeholder="例如：cat_girl"></div>
+            </div>
+            <div class="modal-footer"><button class="btn-secondary"
+                    onclick="closeModal('personalityModal')">取消</button><button class="btn-primary"
+                    id="savePersonalityBtn">保存</button></div>
+        </div>
+    </div>
+
+    <!-- 设置弹窗 -->
+    <div class="modal-overlay" id="settingsModal" style="display:none">
+        <div class="modal modal-wide">
+            <div class="modal-header">
+                <h2>⚙️ 设置</h2><button class="btn-icon modal-close" onclick="closeModal('settingsModal')">✕</button>
+            </div>
+            <div class="modal-body">
+                <!-- 头像管理 -->
+                <div class="settings-section">
+                    <h3>🖼️ 头像管理</h3>
+                    <div class="avatar-grid" id="avatarGrid">
+                        <div class="avatar-item" data-key="user">
+                            <div class="avatar-circle" id="avatar_user"><img src="/static/avatars/default.png" alt="用户">
+                            </div>
+                            <span>我的头像</span>
+                            <button class="btn-small" onclick="triggerAvatarUpload('user')">更换</button>
+                        </div>
+                        <div class="avatar-item" data-key="ai_study">
+                            <div class="avatar-circle" id="avatar_ai_study"><span>📚</span></div>
+                            <span>学习AI</span>
+                            <button class="btn-small" onclick="triggerAvatarUpload('ai_study')">更换</button>
+                        </div>
+                        <div class="avatar-item" data-key="ai_chat">
+                            <div class="avatar-circle" id="avatar_ai_chat"><span>💬</span></div>
+                            <span>聊天AI</span>
+                            <button class="btn-small" onclick="triggerAvatarUpload('ai_chat')">更换</button>
+                        </div>
+                        <div class="avatar-item" data-key="ai_image">
+                            <div class="avatar-circle" id="avatar_ai_image"><span>🎨</span></div>
+                            <span>画图AI</span>
+                            <button class="btn-small" onclick="triggerAvatarUpload('ai_image')">更换</button>
+                        </div>
+                    </div>
+                    <input type="file" id="avatarFileInput" accept="image/*" style="display:none">
+                </div>
+                <!-- 密码管理 -->
+                <div class="settings-section">
+                    <h3>🔐 修改密码</h3>
+                    <div class="password-form">
+                        <input type="password" id="oldPassword" placeholder="旧密码">
+                        <input type="password" id="newPassword" placeholder="新密码">
+                        <button class="btn-primary btn-small" id="resetPasswordBtn">修改</button>
+                    </div>
+                    <div class="password-status" id="passwordStatus"></div>
+                </div>
+                <!-- 知识库信息 -->
+                <div class="settings-section">
+                    <h3>📚 学习知识库</h3>
+                    <div id="studyDocsList" class="docs-list">加载中...</div>
+                </div>
+                <div class="settings-section">
+                    <h3>🧠 备忘录记忆</h3>
+                    <div id="memoryDocsList" class="docs-list">加载中...</div>
+                </div>
+            </div>
+            <div class="modal-footer"><button class="btn-secondary" onclick="closeModal('settingsModal')">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/js/app.js"></script>
+</body>
+
+</html>
